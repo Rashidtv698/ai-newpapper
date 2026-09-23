@@ -1,0 +1,72 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ai_news
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_news}
+      POSTGRES_DB: ai_news
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_news -d ai_news"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    # Apply migrations on boot, then serve with auto-reload for development.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      DATABASE_URL: postgresql+psycopg://ai_news:${POSTGRES_PASSWORD:-ai_news}@db:5432/ai_news
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me}
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    build: ./backend
+    command: python -m app.workers.scheduler
+    environment:
+      DATABASE_URL: postgresql+psycopg://ai_news:${POSTGRES_PASSWORD:-ai_news}@db:5432/ai_news
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me}
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    command: npm run dev -- --host 0.0.0.0
+    environment:
+      # Inside the compose network the API is reachable at http://api:8000.
+      API_PROXY_TARGET: http://api:8000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
