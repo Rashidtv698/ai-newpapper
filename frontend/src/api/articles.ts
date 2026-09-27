@@ -43,6 +43,7 @@ export interface CategoryCount {
 }
 
 export interface FeedCounts {
+  total: number;
   followed_total: number;
   categories: CategoryCount[];
 }
@@ -50,6 +51,10 @@ export interface FeedCounts {
 export const articlesApi = {
   feed: (params: FeedParams) =>
     api.get<ArticlePage>("/feed", { params }).then((r) => r.data),
+  browseAll: (params: FeedParams) =>
+    api
+      .get<ArticlePage>("/articles", { params: { status: "summarized", ...params } })
+      .then((r) => r.data),
   browseCategory: (categoryId: number, params: FeedParams) =>
     api
       .get<ArticlePage>(`/categories/${categoryId}/articles`, { params })

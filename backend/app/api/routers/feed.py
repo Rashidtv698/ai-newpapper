@@ -65,4 +65,8 @@ def feed_counts(current_user: CurrentUser, db: DbSession) -> FeedCounts:
         for category in db.scalars(select(Category).order_by(Category.id))
     ]
     followed_total = sum(entry.count for entry in categories if entry.followed)
-    return FeedCounts(followed_total=followed_total, categories=categories)
+    return FeedCounts(
+        total=sum(entry.count for entry in categories),
+        followed_total=followed_total,
+        categories=categories,
+    )

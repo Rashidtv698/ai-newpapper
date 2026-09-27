@@ -1,14 +1,25 @@
-import { useState, type FormEvent } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { articlesApi } from "../api/articles";
 import ArticleCard from "../components/ArticleCard";
 
 const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 350;
+
+/** "all" = the whole wire, "my-edition" = followed categories, number = one section. */
+type Tab = "all" | "my-edition" | number;
 
 export default function Feed() {
   const [searchInput, setSearchInput] = useState("");
   const [q, setQ] = useState("");
-  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>("all");
+
+  // Live search: the filter follows the input after a short pause, so
+  // clearing the box also clears the filter without touching any button.
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const countsQuery = useQuery({
     queryKey: ["feedCounts"],
@@ -17,19 +28,22 @@ export default function Feed() {
   });
 
   const feedQuery = useInfiniteQuery({
-    queryKey: ["articles", { categoryId, q }],
-    queryFn: ({ pageParam }) =>
-      categoryId === null
-        ? articlesApi.feed({
-            page: pageParam,
-            page_size: PAGE_SIZE,
-            q: q === "" ? undefined : q,
-          })
-        : articlesApi.browseCategory(categoryId, {
-            page: pageParam,
-            page_size: PAGE_SIZE,
-            q: q === "" ? undefined : q,
-          }),
+    queryKey: ["articles", { activeTab, q }],
+    placeholderData: keepPreviousData,
+    queryFn: ({ pageParam }) => {
+      const params = {
+        page: pageParam,
+        page_size: PAGE_SIZE,
+        q: q === "" ? undefined : q,
+      };
+      if (activeTab === "all") {
+        return articlesApi.browseAll(params);
+      }
+      if (activeTab === "my-edition") {
+        return articlesApi.feed(params);
+      }
+      return articlesApi.browseCategory(activeTab, params);
+    },
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const fetched = lastPage.page * lastPage.page_size;
@@ -39,14 +53,26 @@ export default function Feed() {
 
   const categories = countsQuery.data?.categories ?? [];
   const activeCategory =
-    categoryId !== null ? categories.find((c) => c.id === categoryId) : undefined;
+    typeof activeTab === "number"
+      ? categories.find((c) => c.id === activeTab)
+      : undefined;
   const articles = feedQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const [lead, ...rest] = articles;
   const total = feedQuery.data?.pages[0]?.total ?? 0;
 
+  const navButtonClass = (active: boolean) =>
+    active
+      ? "border-b-2 border-ink pb-0.5 font-bold text-ink"
+      : "pb-0.5 text-ink/55 hover:text-ink";
+
   function handleSearch(event: FormEvent) {
     event.preventDefault();
     setQ(searchInput.trim());
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    setQ("");
   }
 
   return (
@@ -54,14 +80,21 @@ export default function Feed() {
       <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-b border-ink/30 py-3 text-[11px] uppercase tracking-widest">
         <button
           type="button"
-          onClick={() => setCategoryId(null)}
-          className={
-            categoryId === null
-              ? "border-b-2 border-ink pb-0.5 font-bold text-ink"
-              : "pb-0.5 text-ink/55 hover:text-ink"
-          }
+          onClick={() => setActiveTab("all")}
+          className={navButtonClass(activeTab === "all")}
         >
           All
+          <span className="ml-1 text-ink/45">
+            ({countsQuery.data?.total ?? 0})
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("my-edition")}
+          className={navButtonClass(activeTab === "my-edition")}
+          title="The sections you follow"
+        >
+          My edition
           <span className="ml-1 text-ink/45">
             ({countsQuery.data?.followed_total ?? 0})
           </span>
@@ -70,13 +103,9 @@ export default function Feed() {
           <button
             key={category.id}
             type="button"
-            onClick={() => setCategoryId(category.id)}
-            className={
-              categoryId === category.id
-                ? "border-b-2 border-ink pb-0.5 font-bold text-ink"
-                : "pb-0.5 text-ink/55 hover:text-ink"
-            }
-            title={category.followed ? "In your feed" : undefined}
+            onClick={() => setActiveTab(category.id)}
+            className={navButtonClass(activeTab === category.id)}
+            title={category.followed ? "In your edition" : undefined}
           >
             {category.followed && <span className="mr-0.5">•</span>}
             {category.name}
@@ -99,6 +128,15 @@ export default function Feed() {
         >
           Search
         </button>
+        {(searchInput !== "" || q !== "") && (
+          <button
+            type="button"
+            onClick={clearSearch}
+            className="border border-ink/40 px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-widest text-ink/70 hover:border-ink hover:text-ink"
+          >
+            ✕ Clear
+          </button>
+        )}
       </form>
 
       <div className="border-t border-ink/30">
@@ -123,10 +161,12 @@ export default function Feed() {
                 <p className="font-display text-lg italic text-ink/70">
                   {activeCategory
                     ? `No stories filed under ${activeCategory.name} yet`
-                    : "No stories in your edition yet"}
+                    : activeTab === "my-edition"
+                      ? "No stories in your edition yet"
+                      : "No stories on the wire yet"}
                 </p>
                 <p className="mt-2 text-sm text-ink/55">
-                  The presses are waiting for the wire — check back soon.
+                  The presses are waiting — check back soon.
                 </p>
               </>
             )}
@@ -152,7 +192,9 @@ export default function Feed() {
       )}
       {articles.length > 0 && (
         <p className="pb-2 text-center text-[10px] uppercase tracking-widest text-ink/45">
-          Showing {articles.length} of {total} stories
+          {q !== ""
+            ? `Showing ${articles.length} of ${total} stories for “${q}”`
+            : `Showing ${articles.length} of ${total} stories`}
         </p>
       )}
     </div>

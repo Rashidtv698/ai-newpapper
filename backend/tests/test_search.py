@@ -77,3 +77,22 @@ def test_search_combines_with_category_filter(client, db, categories):
     ).json()
     assert body["total"] == 1
     assert body["items"][0]["url"] == "https://example.com/t"
+
+
+def test_articles_status_filter(client, db, categories):
+    source = make_source(db, categories, name="Feed")
+    seed_article(db, source, "https://example.com/s1")
+    seed_article(db, source, "https://example.com/p1", status="pending")
+
+    summarized = client.get("/api/articles", params={"status": "summarized"}).json()
+    assert summarized["total"] == 1
+    assert summarized["items"][0]["url"] == "https://example.com/s1"
+
+    pending = client.get("/api/articles", params={"status": "pending"}).json()
+    assert pending["total"] == 1
+    assert pending["items"][0]["url"] == "https://example.com/p1"
+
+    everything = client.get("/api/articles").json()
+    assert everything["total"] == 2
+
+    assert client.get("/api/articles", params={"status": "bogus"}).status_code == 422

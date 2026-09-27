@@ -12,5 +12,6 @@ class CategoryCount(BaseModel):
 
 
 class FeedCounts(BaseModel):
+    total: int
     followed_total: int
     categories: list[CategoryCount]

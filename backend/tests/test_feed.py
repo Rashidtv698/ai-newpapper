@@ -152,6 +152,7 @@ def test_feed_counts_shape_and_numbers(client, db, categories, auth):
 
     body = client.get("/api/feed/counts", headers=auth).json()
     # auth fixture follows categories[0] (world) only
+    assert body["total"] == 3
     assert body["followed_total"] == 1
     by_slug = {entry["slug"]: entry for entry in body["categories"]}
     assert by_slug["world"]["followed"] is True
