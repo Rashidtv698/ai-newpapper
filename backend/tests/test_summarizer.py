@@ -17,6 +17,7 @@ def make_article():
         title="Big thing happened",
         description="A short teaser about the thing.",
         url="https://example.com/news/big-thing",
+        image_url=None,
         status="pending",
     )
 
@@ -115,7 +116,37 @@ def test_summarize_article_requires_configuration_without_completer():
         summarize_article(make_article(), make_source(), make_categories())
 
 
-# --- extractor resilience -------------------------------------------------
+# --- extractor: og:image -------------------------------------------------
+
+
+class FakeResponse:
+    def __init__(self, text):
+        self.text = text
+
+    def raise_for_status(self):
+        return None
+
+
+def test_fetch_page_extracts_og_image(monkeypatch):
+    from app.services.summarize import extractor
+
+    html = (
+        '<html><head><meta property="og:image" content="https://img.example/cover.jpg">'
+        "</head><body><article><h1>Head</h1><p>Long enough article text for "
+        "trafilatura to extract properly from this page.</p></article></body></html>"
+    )
+    monkeypatch.setattr(extractor.httpx, "get", lambda url, **kwargs: FakeResponse(html))
+    page = extractor.fetch_page("https://example.com/a")
+    assert page.image == "https://img.example/cover.jpg"
+
+
+def test_fetch_page_without_og_image(monkeypatch):
+    from app.services.summarize import extractor
+
+    html = "<html><head></head><body><p>Plain text only, nothing else.</p></body></html>"
+    monkeypatch.setattr(extractor.httpx, "get", lambda url, **kwargs: FakeResponse(html))
+    page = extractor.fetch_page("https://example.com/a")
+    assert page.image is None
 
 
 def test_extract_article_text_returns_none_on_network_error(monkeypatch):
@@ -124,3 +155,39 @@ def test_extract_article_text_returns_none_on_network_error(monkeypatch):
 
     monkeypatch.setattr("app.services.summarize.extractor.httpx.get", boom)
     assert extract_article_text("https://example.com/a") is None
+
+
+# --- summarizer: image handling ------------------------------------------
+
+
+def _with_page(monkeypatch, page):
+    monkeypatch.setattr("app.services.summarize.summarizer.fetch_page", lambda url: page)
+
+
+def test_summarize_sets_og_image_when_article_has_none(monkeypatch):
+    from app.services.summarize.extractor import PageContent
+
+    article = make_article()
+    _with_page(monkeypatch, PageContent(text="Page text.", image="https://img/cover.jpg"))
+    summarize_article(
+        article,
+        make_source(),
+        make_categories(),
+        complete=completer_returning({"summary": "S.", "category": "world"}),
+    )
+    assert article.image_url == "https://img/cover.jpg"
+
+
+def test_summarize_keeps_feed_provided_image(monkeypatch):
+    from app.services.summarize.extractor import PageContent
+
+    article = make_article()
+    article.image_url = "https://feed.example/rss-image.jpg"
+    _with_page(monkeypatch, PageContent(text="Page text.", image="https://img/cover.jpg"))
+    summarize_article(
+        article,
+        make_source(),
+        make_categories(),
+        complete=completer_returning({"summary": "S.", "category": "world"}),
+    )
+    assert article.image_url == "https://feed.example/rss-image.jpg"

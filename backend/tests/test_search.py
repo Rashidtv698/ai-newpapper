@@ -12,6 +12,8 @@ def test_detail_returns_article(client, db, categories):
     assert body["title"] == "A headline"
     assert body["summary"] == "An AI summary of the story."
     assert body["keywords"] is None
+    assert body["source"]["name"] == "Feed"
+    assert body["category"]["slug"] == "world"
 
 
 def test_detail_404_for_unknown_id(client):

@@ -3,6 +3,15 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from app.schemas.category import CategoryOut
+
+
+class SourceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
 
 class ArticleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -13,11 +22,13 @@ class ArticleOut(BaseModel):
     summary: str | None
     url: str
     image_url: str | None
-    source_id: int
-    category_id: int | None
     published_at: datetime | None
     status: str
     keywords: list[str] | None = None
+    source_id: int
+    category_id: int | None
+    source: SourceOut
+    category: CategoryOut | None = None
 
     @field_validator("keywords", mode="before")
     @classmethod

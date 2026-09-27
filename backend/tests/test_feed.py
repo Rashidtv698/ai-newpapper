@@ -104,6 +104,24 @@ def test_feed_pagination(client, db, categories, auth):
     assert len(page_two["items"]) == 1
 
 
+def test_feed_category_filter_and_foreign_category_yields_empty(client, db, categories, auth):
+    world_source = make_source(db, categories, name="WorldFeed", category_index=0)
+    tech_source = make_source(db, categories, name="TechFeed", category_index=1)
+    seed_article(db, world_source, "https://example.com/w")
+    seed_article(db, tech_source, "https://example.com/t")
+
+    followed = client.get(
+        "/api/feed", headers=auth, params={"category_id": categories[0].id}
+    ).json()
+    assert followed["total"] == 1
+    assert followed["items"][0]["url"] == "https://example.com/w"
+
+    not_followed = client.get(
+        "/api/feed", headers=auth, params={"category_id": categories[1].id}
+    ).json()
+    assert not_followed["total"] == 0
+
+
 def test_feed_search_within_preferences(client, db, categories, auth):
     source = make_source(db, categories, name="WorldFeed")
     tech_source = make_source(db, categories, name="TechFeed", category_index=1)
@@ -119,3 +137,61 @@ def test_feed_search_within_preferences(client, db, categories, auth):
     body = client.get("/api/feed", headers=auth, params={"q": "quantum"}).json()
     assert body["total"] == 1
     assert body["items"][0]["url"] == "https://example.com/match"
+
+
+def test_feed_counts_requires_auth(client):
+    assert client.get("/api/feed/counts").status_code == 401
+
+
+def test_feed_counts_shape_and_numbers(client, db, categories, auth):
+    world_source = make_source(db, categories, name="WorldFeed", category_index=0)
+    tech_source = make_source(db, categories, name="TechFeed", category_index=1)
+    seed_article(db, world_source, "https://example.com/w1")
+    seed_article(db, tech_source, "https://example.com/t1")
+    seed_article(db, tech_source, "https://example.com/t2")
+
+    body = client.get("/api/feed/counts", headers=auth).json()
+    # auth fixture follows categories[0] (world) only
+    assert body["followed_total"] == 1
+    by_slug = {entry["slug"]: entry for entry in body["categories"]}
+    assert by_slug["world"]["followed"] is True
+    assert by_slug["world"]["count"] == 1
+    assert by_slug["technology"]["followed"] is False
+    assert by_slug["technology"]["count"] == 2
+    assert by_slug["sports"]["count"] == 0
+
+
+def test_browse_category_returns_summarized_only(client, db, categories, auth):
+    tech_source = make_source(db, categories, name="TechFeed", category_index=1)
+    seed_article(db, tech_source, "https://example.com/t1", title="Chip news")
+    seed_article(db, tech_source, "https://example.com/t2", title="Other news")
+    seed_article(db, tech_source, "https://example.com/t3", title="Pending news", status="pending")
+
+    response = client.get(f"/api/categories/{categories[1].id}/articles", headers=auth)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 2
+
+
+def test_browse_category_search_filter(client, db, categories, auth):
+    tech_source = make_source(db, categories, name="TechFeed", category_index=1)
+    seed_article(db, tech_source, "https://example.com/t1", title="Chip news")
+    seed_article(db, tech_source, "https://example.com/t2", title="Weather report")
+
+    body = client.get(
+        f"/api/categories/{categories[1].id}/articles",
+        headers=auth,
+        params={"q": "chip"},
+    ).json()
+    assert body["total"] == 1
+    assert body["items"][0]["url"] == "https://example.com/t1"
+
+
+def test_browse_unknown_category_404(client, db, categories, auth):
+    response = client.get("/api/categories/9999/articles", headers=auth)
+    assert response.status_code == 404
+
+
+def test_browse_requires_auth(client, categories):
+    response = client.get(f"/api/categories/{categories[0].id}/articles")
+    assert response.status_code == 401

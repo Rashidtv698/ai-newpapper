@@ -17,7 +17,8 @@ Phases 1–2 of the roadmap are complete:
 - [x] Phase 3 — news ingestion pipeline (10 seeded RSS sources, URL-normalized dedup, idempotent fetches, `GET /api/articles`)
 - [x] Phase 4 — LLM summarization (any OpenAI-compatible provider, full-text extraction, fallback + retry, category confirmation, keywords)
 - [x] Phase 5 — personalized feed / browse / search APIs (`GET /api/feed`, article detail, case-insensitive search)
-- [ ] Phase 6 — feed UI
+- [x] Phase 6 — feed UI (article cards with AI summaries, images, keywords; category tabs; search; load-more pagination)
+- [x] Phase 6 polish — og:image harvesting for feeds without images (ESPN/TechCrunch/CNBC/Al Jazeera) + `python -m app.workers.backfill_images`; all-six-category tabs with counts (`GET /api/feed/counts`) and category browse (`GET /api/categories/{id}/articles`)
 - [ ] Phase 7 — admin dashboard, bookmarks, deployment
 
 ## Quickstart (Docker)

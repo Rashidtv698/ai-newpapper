@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+@theme {
+  --color-paper: #faf7f0;
+  --color-ink: #141414;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: Georgia, Cambria, "Times New Roman", serif;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}

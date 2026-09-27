@@ -30,64 +30,73 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md">
-        <h1 className="mb-6 text-center text-2xl font-bold text-slate-900">
-          Sign in to <span className="text-indigo-600">AI Newspaper</span>
-        </h1>
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-        >
-          <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="password"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            />
-          </div>
-          {error !== null && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-          )}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+    <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-4 text-ink">
+      <h1 className="font-display text-3xl font-black tracking-tight sm:text-4xl">
+        The AI Newspaper
+      </h1>
+      <p className="mt-1 mb-6 text-[10px] uppercase tracking-[0.3em] text-ink/60">
+        Summarized by machines · Curated by you
+      </p>
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-sm space-y-4 border border-ink/40 bg-white p-6"
+      >
+        <h2 className="border-b border-ink/30 pb-2 font-display text-xl font-bold">
+          Sign in
+        </h2>
+        <div>
+          <label
+            htmlFor="email"
+            className="mb-1 block text-[10px] uppercase tracking-widest text-ink/70"
           >
-            {submitting ? "Signing in…" : "Sign in"}
-          </button>
-          <p className="text-center text-sm text-slate-600">
-            No account yet?{" "}
-            <Link to="/register" className="font-medium text-indigo-600 hover:underline">
-              Create one
-            </Link>
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full border border-ink/40 px-3 py-2 text-sm focus:border-ink focus:outline-none"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="password"
+            className="mb-1 block text-[10px] uppercase tracking-widest text-ink/70"
+          >
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full border border-ink/40 px-3 py-2 text-sm focus:border-ink focus:outline-none"
+          />
+        </div>
+        {error !== null && (
+          <p className="border border-red-800/30 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
           </p>
-        </form>
-      </div>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full bg-ink px-4 py-2 text-[11px] font-medium uppercase tracking-widest text-paper hover:bg-ink/80 disabled:opacity-50"
+        >
+          {submitting ? "Signing in…" : "Sign in"}
+        </button>
+        <p className="text-center text-sm text-ink/70">
+          No subscription yet?{" "}
+          <Link to="/register" className="font-medium underline underline-offset-2">
+            Create an account
+          </Link>
+        </p>
+      </form>
     </div>
   );
 }

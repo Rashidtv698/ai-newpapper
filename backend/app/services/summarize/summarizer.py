@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 from app.models import Article, Category, Source
 from app.services.summarize import llm
-from app.services.summarize.extractor import extract_article_text
+from app.services.summarize.extractor import fetch_page
 
 logger = logging.getLogger(__name__)
 
@@ -114,8 +114,10 @@ def summarize_article(
             )
         complete = llm.chat_completion
 
-    # Best-effort text chain: full article page, then feed teaser, then title.
-    text = extract_article_text(article.url) or article.description or article.title
+    # Best-effort chain: page text, then feed teaser, then title. The same
+    # single page download also yields the og:image for feeds without one.
+    page = fetch_page(article.url)
+    text = page.text or article.description or article.title
 
     data = parse_llm_json(complete(build_messages(article, source, categories, text)))
 
@@ -127,4 +129,6 @@ def summarize_article(
     article.summary = summary
     article.category_id = category_id
     article.keywords = keywords
+    if article.image_url is None and page.image:
+        article.image_url = page.image
     article.status = "summarized"
