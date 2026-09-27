@@ -1,12 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models import Article
-from app.schemas.article import ArticlePage
+from app.schemas.article import ArticleOut, ArticlePage
+from app.services.articles import apply_search, fetch_page
 
 router = APIRouter()
 
@@ -17,16 +18,22 @@ DbSession = Annotated[Session, Depends(get_db)]
 def list_articles(
     db: DbSession,
     category_id: Annotated[int | None, Query()] = None,
+    q: Annotated[str | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> ArticlePage:
+    """Browse all articles (optionally by category or search term)."""
     query = select(Article)
     if category_id is not None:
         query = query.where(Article.category_id == category_id)
-    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = db.scalars(
-        query.order_by(Article.published_at.desc().nullslast(), Article.id.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
-    return ArticlePage(items=list(rows), total=total, page=page, page_size=page_size)
+    query = apply_search(query, q)
+    items, total = fetch_page(db, query, page, page_size)
+    return ArticlePage(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get("/articles/{article_id}", response_model=ArticleOut)
+def get_article(article_id: int, db: DbSession) -> Article:
+    article = db.get(Article, article_id)
+    if article is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Article not found")
+    return article

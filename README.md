@@ -16,7 +16,7 @@ Phases 1–2 of the roadmap are complete:
 - [x] CI (GitHub Actions): lint, format check, migration smoke test, backend tests, frontend build
 - [x] Phase 3 — news ingestion pipeline (10 seeded RSS sources, URL-normalized dedup, idempotent fetches, `GET /api/articles`)
 - [x] Phase 4 — LLM summarization (any OpenAI-compatible provider, full-text extraction, fallback + retry, category confirmation, keywords)
-- [ ] Phase 5 — personalized feed / browse / search APIs
+- [x] Phase 5 — personalized feed / browse / search APIs (`GET /api/feed`, article detail, case-insensitive search)
 - [ ] Phase 6 — feed UI
 - [ ] Phase 7 — admin dashboard, bookmarks, deployment
 
