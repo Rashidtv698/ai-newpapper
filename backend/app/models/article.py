@@ -32,6 +32,8 @@ class Article(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    keywords: Mapped[str | None] = mapped_column(Text)  # JSON array written by the summarizer
+    summarize_attempts: Mapped[int] = mapped_column(default=0, server_default="0")
 
     source: Mapped["Source"] = relationship(lazy="selectin")  # noqa: UP037
     category: Mapped["Category | None"] = relationship(lazy="selectin")  # noqa: UP037

@@ -15,7 +15,7 @@ Phases 1–2 of the roadmap are complete:
 - [x] Frontend shell: login, registration with category picker, protected feed page
 - [x] CI (GitHub Actions): lint, format check, migration smoke test, backend tests, frontend build
 - [x] Phase 3 — news ingestion pipeline (10 seeded RSS sources, URL-normalized dedup, idempotent fetches, `GET /api/articles`)
-- [ ] Phase 4 — LLM summarization + category confirmation
+- [x] Phase 4 — LLM summarization (any OpenAI-compatible provider, full-text extraction, fallback + retry, category confirmation, keywords)
 - [ ] Phase 5 — personalized feed / browse / search APIs
 - [ ] Phase 6 — feed UI
 - [ ] Phase 7 — admin dashboard, bookmarks, deployment
@@ -60,6 +60,9 @@ npm run dev                        # http://localhost:5173
 # 3. Fetch news (whenever you want fresh articles)
 cd backend && .venv\Scripts\activate
 python -m app.workers.run_once     # one fetch now; or python -m app.workers.scheduler
+
+# 4. Summarize pending articles with the LLM (needs LLM_API_KEY etc. in backend/.env)
+python -m app.workers.run_summarize_once        # or [limit], e.g. `... run_summarize_once 10`
 ```
 
 ## Architecture
@@ -175,6 +178,9 @@ Backend settings (set via compose, or `backend/.env` for local dev):
 | `CORS_ORIGINS`              | localhost:5173 | Allowed browser origins (JSON) |
 | `NEWS_FETCH_INTERVAL_MINUTES` | `30`  | Worker fetch cadence (from Phase 3)  |
 | `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | empty | Summarizer config (from Phase 4) |
+| `LLM_SUMMARIZE_INTERVAL_MINUTES` | `5` | Worker summarize cadence             |
+| `LLM_MAX_ARTICLES_PER_RUN` | `50`    | Summarizer batch cap per run         |
+| `LLM_REQUEST_DELAY_SECONDS` | `1.0`  | Pause between LLM calls (rate limit) |
 
 ## Non-goals (deliberately out of scope)
 

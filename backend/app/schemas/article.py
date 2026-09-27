@@ -1,6 +1,7 @@
+import json
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class ArticleOut(BaseModel):
@@ -16,6 +17,18 @@ class ArticleOut(BaseModel):
     category_id: int | None
     published_at: datetime | None
     status: str
+    keywords: list[str] | None = None
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def _parse_keywords(cls, value: object) -> object:
+        """keywords is stored as a JSON string in the database."""
+        if isinstance(value, str):
+            try:
+                return json.loads(value)
+            except json.JSONDecodeError:
+                return None
+        return value
 
 
 class ArticlePage(BaseModel):

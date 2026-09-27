@@ -11,10 +11,17 @@ export default function Feed() {
         Following: {names || "no categories selected yet"}
       </p>
       <div className="mt-10 rounded-xl border-2 border-dashed border-slate-300 bg-white p-12 text-center">
-        <p className="font-medium text-slate-700">The news pipeline arrives in Phase 3</p>
+        <p className="font-medium text-slate-700">Your personalized feed arrives in Phase 6</p>
         <p className="mt-1 text-sm text-slate-500">
-          Once the worker fetches and summarizes articles, your personalized feed will
-          render here.
+          The pipeline is already collecting articles and generating AI summaries —
+          browse them today at{" "}
+          <a
+            href="http://localhost:8000/docs"
+            className="text-indigo-600 hover:underline"
+          >
+            /docs
+          </a>{" "}
+          via <code>GET /api/articles</code>.
         </p>
       </div>
     </div>

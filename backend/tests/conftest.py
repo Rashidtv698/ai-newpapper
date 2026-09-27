@@ -5,6 +5,11 @@ import os
 # Configure the test environment before any app module imports settings.
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-at-least-32-bytes"
+# A developer's backend/.env may carry real LLM_* credentials; keep tests
+# hermetic by forcing the unconfigured state (env vars beat the .env file).
+os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_BASE_URL"] = ""
+os.environ["LLM_MODEL"] = ""
 
 import pytest
 from fastapi.testclient import TestClient

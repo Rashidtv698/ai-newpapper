@@ -19,9 +19,17 @@ class Settings(BaseSettings):
 
     # News pipeline (used from Phase 3 onwards).
     NEWS_FETCH_INTERVAL_MINUTES: int = 30
+
+    # LLM summarization (used from Phase 4 onwards). The client speaks the
+    # OpenAI-compatible chat completions contract, so any provider exposing it
+    # works: OpenAI, DeepSeek, Groq, OpenRouter, local Ollama, ...
     LLM_API_KEY: str = ""
-    LLM_BASE_URL: str = ""
-    LLM_MODEL: str = ""
+    LLM_BASE_URL: str = ""  # e.g. https://api.openai.com/v1
+    LLM_MODEL: str = ""  # e.g. gpt-4o-mini
+    LLM_SUMMARIZE_INTERVAL_MINUTES: int = 5
+    LLM_MAX_ARTICLES_PER_RUN: int = 50
+    LLM_TIMEOUT_SECONDS: float = 30.0
+    LLM_REQUEST_DELAY_SECONDS: float = 1.0
 
 
 @lru_cache
