@@ -48,12 +48,21 @@ def build_messages(
 ) -> list[dict[str, str]]:
     """Compose the chat messages for one article."""
     slugs = ", ".join(c.slug for c in categories)
+    lang = getattr(article, "language", "en")
+    lang_name = {
+        "ml": "Malayalam (മലയാളം)",
+        "hi": "Hindi (हिन्दी)",
+        "ta": "Tamil (தமிழ்)",
+        "te": "Telugu (తెలుగు)",
+        "bn": "Bengali (বাংলা)",
+    }.get(lang, "English")
+
     system = (
         "You summarize news articles for a personalized newspaper. "
         "Reply with ONLY a JSON object - no explanations, no markdown fences."
     )
     user = (
-        "Summarize the news article below in 2-3 sentences (max 60 words), "
+        f"Summarize the news article below in 2-3 sentences (max 60 words) in {lang_name}, "
         "neutral tone, no opinions.\n\n"
         f"Title: {article.title}\n"
         f"Source: {source.name}\n\n"

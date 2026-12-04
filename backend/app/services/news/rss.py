@@ -48,10 +48,15 @@ def _extract_image(entry: dict[str, Any]) -> str | None:
     for enclosure in entry.get("enclosures", []):
         if enclosure.get("type", "").startswith("image/") and enclosure.get("href"):
             return enclosure["href"]
+    # Check if there's an img src tag in summary or description
+    desc = entry.get("summary") or entry.get("description") or ""
+    img_match = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', str(desc))
+    if img_match:
+        return img_match.group(1)
     return None
 
 
-def fetch_feed(source: Source) -> list[dict[str, Any]]:
+def fetch_feed(source: Source, timeout: float = FETCH_TIMEOUT) -> list[dict[str, Any]]:
     """Fetch one RSS source and map its entries to plain article dicts.
 
     Raises on network/HTTP errors so the pipeline can isolate the failure to
@@ -59,7 +64,7 @@ def fetch_feed(source: Source) -> list[dict[str, Any]]:
     """
     response = httpx.get(
         source.feed_url,
-        timeout=FETCH_TIMEOUT,
+        timeout=timeout,
         follow_redirects=True,
         headers={"User-Agent": USER_AGENT},
     )

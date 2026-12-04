@@ -32,6 +32,27 @@ export interface FeedParams {
   page_size?: number;
   q?: string;
   category_id?: number;
+  lang?: string;
+}
+
+export interface LanguageEdition {
+  code: string;
+  name: string;
+  native_name: string;
+  count: number;
+}
+
+export interface ArticleContent {
+  id: number;
+  title: string;
+  summary: string | null;
+  description: string | null;
+  url: string;
+  image_url: string | null;
+  source: string;
+  category: string | null;
+  published_at: string | null;
+  paragraphs: string[];
 }
 
 export interface CategoryCount {
@@ -59,5 +80,17 @@ export const articlesApi = {
     api
       .get<ArticlePage>(`/categories/${categoryId}/articles`, { params })
       .then((r) => r.data),
-  feedCounts: () => api.get<FeedCounts>("/feed/counts").then((r) => r.data),
+  feedCounts: (lang?: string) =>
+    api.get<FeedCounts>("/feed/counts", { params: { lang } }).then((r) => r.data),
+  languages: () => api.get<LanguageEdition[]>("/feed/languages").then((r) => r.data),
+  getContent: (articleId: number) =>
+    api.get<ArticleContent>(`/articles/${articleId}/content`).then((r) => r.data),
+  refreshFeed: (lang?: string) =>
+    api
+      .post<{ status: string; new_articles: number; pending_processed: number; message: string }>(
+        "/feed/refresh",
+        null,
+        { params: { lang } }
+      )
+      .then((r) => r.data),
 };

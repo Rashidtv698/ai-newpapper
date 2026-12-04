@@ -21,5 +21,6 @@ class Source(Base):
     feed_url: Mapped[str] = mapped_column(Text)
     default_category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
     is_active: Mapped[bool] = mapped_column(default=True)
+    language: Mapped[str] = mapped_column(String(10), default="en", server_default="en")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     default_category: Mapped["Category | None"] = relationship(lazy="selectin")  # noqa: UP037

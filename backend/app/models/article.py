@@ -29,6 +29,7 @@ class Article(Base):
     image_url: Mapped[str | None] = mapped_column(Text)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), index=True)
+    language: Mapped[str] = mapped_column(String(10), default="en", server_default="en", index=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     status: Mapped[str] = mapped_column(String(16), default="pending", index=True)

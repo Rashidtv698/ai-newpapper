@@ -186,5 +186,5 @@ Backend settings (set via compose, or `backend/.env` for local dev):
 ## Non-goals (deliberately out of scope)
 
 Embedding-based recommendations, email digests, push notifications, social login,
-comments, and native mobile apps. See the project plan for the reasoning — the
-pipeline is the product; everything else is a viewer for it.
+comments, and native mobile apps — the pipeline is the product; everything else
+is a viewer for it.

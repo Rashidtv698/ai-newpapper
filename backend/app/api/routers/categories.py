@@ -27,6 +27,7 @@ def browse_category(
     category_id: int,
     db: DbSession,
     current_user: CurrentUser,
+    lang: Annotated[str | None, Query()] = None,
     q: Annotated[str | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
@@ -39,6 +40,8 @@ def browse_category(
         Article.status == "summarized",
         Article.category_id == category_id,
     )
+    if lang is not None:
+        query = query.where(Article.language == lang)
     query = apply_search(query, q)
     items, total = fetch_page(db, query, page, page_size)
     return ArticlePage(items=items, total=total, page=page, page_size=page_size)

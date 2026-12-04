@@ -1,7 +1,7 @@
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_serializer, field_validator
 
 from app.schemas.category import CategoryOut
 
@@ -11,6 +11,7 @@ class SourceOut(BaseModel):
 
     id: int
     name: str
+    language: str = "en"
 
 
 class ArticleOut(BaseModel):
@@ -22,6 +23,7 @@ class ArticleOut(BaseModel):
     summary: str | None
     url: str
     image_url: str | None
+    language: str = "en"
     published_at: datetime | None
     status: str
     keywords: list[str] | None = None
@@ -29,6 +31,14 @@ class ArticleOut(BaseModel):
     category_id: int | None
     source: SourceOut
     category: CategoryOut | None = None
+
+    @field_serializer("published_at")
+    def _serialize_published_at(self, value: datetime | None) -> str | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        return value.isoformat()
 
     @field_validator("keywords", mode="before")
     @classmethod

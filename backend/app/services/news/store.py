@@ -29,6 +29,7 @@ def store_articles(db: Session, source: Source, articles: list[dict[str, Any]]) 
             image_url=article.get("image_url"),
             source_id=source.id,
             category_id=source.default_category_id,
+            language=getattr(source, "language", "en"),
             published_at=article.get("published_at"),
             status="pending",
         )
