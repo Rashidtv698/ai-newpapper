@@ -1,6 +1,10 @@
+import os
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_DATABASE_URL = "postgresql+psycopg://ai_news:ai_news@localhost:5432/ai_news"
 
 
 class Settings(BaseSettings):
@@ -9,7 +13,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "AI Newspaper"
     API_V1_PREFIX: str = "/api"
 
-    DATABASE_URL: str = "postgresql+psycopg://ai_news:ai_news@localhost:5432/ai_news"
+    DATABASE_URL: str = _DEFAULT_DATABASE_URL
 
     SECRET_KEY: str = "dev-only-change-me"
     ALGORITHM: str = "HS256"
@@ -30,6 +34,20 @@ class Settings(BaseSettings):
     LLM_MAX_ARTICLES_PER_RUN: int = 50
     LLM_TIMEOUT_SECONDS: float = 30.0
     LLM_REQUEST_DELAY_SECONDS: float = 1.0
+
+    @model_validator(mode="after")
+    def _normalize_database_url(self) -> "Settings":
+        url = self.DATABASE_URL.strip()
+        if url == _DEFAULT_DATABASE_URL:
+            fallback = os.getenv("POSTGRES_URL") or os.getenv("DATABASE_URL_UNPOOLED")
+            if fallback:
+                url = fallback.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://") :]
+        self.DATABASE_URL = url
+        return self
 
 
 @lru_cache
