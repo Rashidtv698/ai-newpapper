@@ -31,9 +31,9 @@ export default function Layout({
   });
 
   return (
-    <div className="min-h-screen bg-paper text-ink selection:bg-ink selection:text-paper w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-paper text-ink selection:bg-ink selection:text-paper w-full max-w-full overflow-x-clip">
       {/* Broadsheet Newspaper Header */}
-      <header className="border-b-4 border-ink w-full max-w-full overflow-hidden">
+      <header className="border-b-4 border-ink w-full max-w-full relative z-30">
         <div className="mx-auto max-w-[1360px] px-3.5 sm:px-8">
           {/* Top Ears & Header Bar */}
           <div className="flex items-center justify-between border-b border-ink/40 py-2 text-[10px] sm:text-[11px] uppercase tracking-wider text-ink/75">
@@ -180,7 +180,7 @@ export default function Layout({
       </header>
 
       {/* Broadsheet Main Content Spread */}
-      <main className="mx-auto max-w-[1360px] px-3.5 sm:px-8 py-5 sm:py-6 w-full max-w-full overflow-hidden">
+      <main className="mx-auto max-w-[1360px] px-3.5 sm:px-8 py-5 sm:py-6 w-full max-w-full overflow-x-clip">
         {children}
       </main>
 
