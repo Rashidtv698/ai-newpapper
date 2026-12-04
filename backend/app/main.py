@@ -1,11 +1,13 @@
+import inspect
 import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import inspect
+from sqlalchemy import inspect as sa_inspect
 
 from app.api.routers import articles, auth, categories, feed, health, me
 from app.core.config import settings
@@ -19,7 +21,7 @@ def _ensure_database_migrated() -> None:
     if not os.getenv("VERCEL") or settings.DATABASE_URL.startswith("sqlite"):
         return
     try:
-        if inspect(engine).has_table("categories"):
+        if sa_inspect(engine).has_table("categories"):
             return
         from alembic.config import Config
 
@@ -39,7 +41,14 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
+_app_kwargs: dict[str, Any] = {
+    "title": settings.PROJECT_NAME,
+    "lifespan": lifespan,
+}
+if "telemetry" in inspect.signature(FastAPI.__init__).parameters:
+    _app_kwargs["telemetry"] = {"tracing": False, "metrics": False, "logs": False}
+
+app = FastAPI(**_app_kwargs)
 
 app.add_middleware(
     CORSMiddleware,
